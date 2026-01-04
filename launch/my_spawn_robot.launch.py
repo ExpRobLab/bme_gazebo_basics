@@ -46,7 +46,7 @@ def generate_launch_description():
     )
 
     y_arg = DeclareLaunchArgument(
-        'y', default_value='0',
+        'y', default_value='1',
         description='y coordinate of spawned robot'
     )   
 

@@ -17,7 +17,16 @@ install(DIRECTORY
   rviz
   urdf
   meshes
+  action
+  config
   DESTINATION share/${PROJECT_NAME}
 )
 
+ 
+find_package(rosidl_default_generators REQUIRED)
+ 
+rosidl_generate_interfaces(${PROJECT_NAME}
+  "action/Scan.action"
+  "action/Center.action"
+)
 ament_package()
