@@ -6,6 +6,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
+from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
 
@@ -14,6 +15,12 @@ def generate_launch_description():
     gazebo_models_path, ignore_last_dir = os.path.split(pkg_bme_gazebo_sensors)
     os.environ["GZ_SIM_RESOURCE_PATH"] += os.pathsep + gazebo_models_path
 
+    try:
+        pkg_diff_drive = get_package_share_directory('gazebo_differential_drive_robot')
+        diff_drive_models_path, _ = os.path.split(pkg_diff_drive)
+        os.environ["GZ_SIM_RESOURCE_PATH"] += os.pathsep + diff_drive_models_path
+    except Exception:
+        pass
 
     # pkg_robot_manager = get_package_share_directory('robot_manager')
     # meshes_path = os.path.join(pkg_robot_manager, 'meshes')
@@ -38,6 +45,16 @@ def generate_launch_description():
     model_arg = DeclareLaunchArgument(
         'model', default_value='mogi_bot.urdf',
         description='Name of the URDF description to load'
+    )
+
+    robot_pkg_arg = DeclareLaunchArgument(
+        'robot_pkg', default_value='bme_gazebo_basics',
+        description='ROS 2 package containing the robot model'
+    )
+
+    robot_folder_arg = DeclareLaunchArgument(
+        'robot_folder', default_value='urdf',
+        description='Folder inside the package containing the robot model'
     )
 
     x_arg = DeclareLaunchArgument(
@@ -68,8 +85,8 @@ def generate_launch_description():
 
     # Define the path to your URDF or Xacro file
     urdf_file_path = PathJoinSubstitution([
-        pkg_bme_gazebo_sensors,  # Replace with your package name
-        "urdf",
+        FindPackageShare(LaunchConfiguration('robot_pkg')),
+        LaunchConfiguration('robot_folder'),
         LaunchConfiguration('model')  # Replace with your URDF or Xacro file
     ])
 
@@ -105,7 +122,7 @@ def generate_launch_description():
         executable="parameter_bridge",
         arguments=[
             "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
-            "/cmd_vel@geometry_msgs/msg/Twist@gz.msgs.Twist",
+            "/robot_vel@geometry_msgs/msg/Twist@gz.msgs.Twist",
             "/odom@nav_msgs/msg/Odometry@gz.msgs.Odometry",
             "/joint_states@sensor_msgs/msg/JointState@gz.msgs.Model",
             "/tf@tf2_msgs/msg/TFMessage@gz.msgs.Pose_V",
@@ -167,6 +184,8 @@ def generate_launch_description():
     launchDescriptionObject.add_action(rviz_launch_arg)
     launchDescriptionObject.add_action(rviz_config_arg)
     launchDescriptionObject.add_action(model_arg)
+    launchDescriptionObject.add_action(robot_pkg_arg)
+    launchDescriptionObject.add_action(robot_folder_arg)
     launchDescriptionObject.add_action(x_arg)
     launchDescriptionObject.add_action(y_arg)
     launchDescriptionObject.add_action(yaw_arg)
